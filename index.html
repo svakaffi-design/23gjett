@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>23sekunder</title>
+
+<style>
+body {
+    margin: 0;
+    background: black;
+    color: white;
+    font-family: Arial, sans-serif;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+}
+
+h1 { font-size: 3rem; margin-bottom: 20px; }
+
+#info {
+    font-size: 2rem;
+    margin-bottom: 20px;
+}
+
+#nameInput {
+    padding: 10px;
+    font-size: 1.2rem;
+    display: none;
+}
+
+#scoreboard {
+    position: absolute;
+    bottom: 20px;
+    font-size: 1rem;
+}
+</style>
+</head>
+
+<body>
+
+<h1>23sekunder</h1>
+<div id="info">Trykk SPACE for å starte</div>
+<input id="nameInput" placeholder="Skriv navnet ditt og trykk Enter" />
+<div id="scoreboard"></div>
+
+<script>
+let startTime = null;
+let running = false;
+let lastDifference = null;
+const goal = 23;
+
+const info = document.getElementById("info");
+const scoreboardDiv = document.getElementById("scoreboard");
+const nameInput = document.getElementById("nameInput");
+
+function getScores() {
+    return JSON.parse(localStorage.getItem("scores")) || [];
+}
+
+function saveScores(scores) {
+    localStorage.setItem("scores", JSON.stringify(scores));
+}
+
+function renderScores() {
+    let scores = getScores();
+    let html = "<strong>Highscore</strong><br>";
+
+    scores.forEach((s, i) => {
+        html += `${i + 1}. ${s.name} – ${s.diff.toFixed(2)} sek<br>`;
+    });
+
+    scoreboardDiv.innerHTML = html;
+}
+
+document.addEventListener("keydown", function(e) {
+    if (e.code !== "Space" || nameInput.style.display === "block") return;
+
+    if (!running) {
+        startTime = Date.now();
+        running = true;
+        info.textContent = "Tidtaker startet...";
+    } 
+    else {
+        const endTime = Date.now();
+        const seconds = (endTime - startTime) / 1000;
+        const difference = Math.abs(seconds - goal);
+
+        running = false;
+        lastDifference = difference;
+
+        info.innerHTML = `
+            ${seconds.toFixed(2)} sekunder<br>
+            Avvik: ${difference.toFixed(2)}
+        `;
+
+        nameInput.style.display = "block";
+        nameInput.focus();
+    }
+});
+
+nameInput.addEventListener("keydown", function(e) {
+    if (e.key === "Enter") {
+        let name = nameInput.value.trim();
+        if (!name) name = "Anonym";
+
+        let scores = getScores();
+        scores.push({ name: name, diff: lastDifference });
+
+        scores.sort((a, b) => a.diff - b.diff);
+        scores = scores.slice(0, 10);
+
+        saveScores(scores);
+        renderScores();
+
+        nameInput.value = "";
+        nameInput.style.display = "none";
+
+        info.innerHTML += "<br><br>Trykk SPACE for å spille igjen";
+    }
+});
+
+renderScores();
+</script>
+
+</body>
+</html>
